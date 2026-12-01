@@ -34,7 +34,7 @@ function ContactLine({ href, icon, label, value, ltrValue }: ContactLineProps) {
         </Typography>
         <Typography
           dir={ltrValue ? 'ltr' : undefined}
-          sx={{ mt: '13px', fontSize: { xs: 20, sm: 25 }, fontWeight: 700, lineHeight: 1.17, color: 'common.white', whiteSpace: 'nowrap' }}
+          sx={{ mt: '13px', fontSize: { xs: 'min(20px, 5.2vw)', sm: 25 }, fontWeight: 700, lineHeight: 1.17, color: 'common.white', whiteSpace: 'nowrap' }}
         >
           {value}
         </Typography>
@@ -66,7 +66,7 @@ export function ConsultationSection() {
         <Box
           sx={{
             display: 'grid',
-            gridTemplateColumns: { xs: '1fr', md: 'repeat(12, minmax(0, 1fr))' },
+            gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(12, minmax(0, 1fr))' },
             columnGap: '30px',
             rowGap: '60px',
             alignItems: 'center',

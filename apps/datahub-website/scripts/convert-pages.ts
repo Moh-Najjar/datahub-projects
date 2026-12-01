@@ -319,7 +319,7 @@ function walkPage(): Captured {
       anchor,
       fullWidth: el.getAttribute('data-vc-full-width') === 'true',
       stretchContent: el.getAttribute('data-vc-stretch-content') === 'true',
-      style: key(el, 'box'),
+      style: key(el, 'row'),
       overlay: key(el.querySelector(':scope > .vc_container-overlay'), 'overlay'),
       separators: sep,
       align: /vc_row-o-content-middle/.test(c) ? 'middle' : /vc_row-o-content-bottom/.test(c) ? 'bottom' : /vc_row-o-equal-height/.test(c) ? 'stretch' : undefined,
@@ -353,8 +353,10 @@ function walkPage(): Captured {
 
 /** Captures computed styles for every tagged element (also runs in the browser). */
 function captureStyles(): Record<string, Record<string, string>> {
+  const boxProps = ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'marginTop', 'marginBottom', 'backgroundColor', 'backgroundImage', 'backgroundSize', 'backgroundPosition', 'backgroundRepeat', 'backgroundAttachment', 'borderRadius', 'boxShadow', 'borderTop', 'borderRight', 'borderBottom', 'borderLeft', 'minHeight', 'textAlign', 'color', 'maxWidth'];
   const props: Record<string, string[]> = {
-    box: ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'marginTop', 'marginBottom', 'backgroundColor', 'backgroundImage', 'backgroundSize', 'backgroundPosition', 'backgroundRepeat', 'backgroundAttachment', 'borderRadius', 'boxShadow', 'borderTop', 'borderRight', 'borderBottom', 'borderLeft', 'minHeight', 'textAlign', 'color', 'maxWidth'],
+    box: boxProps,
+    row: boxProps,
     overlay: ['backgroundColor', 'backgroundImage', 'opacity'],
     text: ['fontSize', 'fontWeight', 'lineHeight', 'color', 'letterSpacing', 'textTransform', 'textAlign', 'marginTop', 'marginBottom', 'fontStyle', 'maxWidth', 'paddingTop', 'paddingBottom', 'paddingLeft', 'paddingRight', 'backgroundColor', 'borderBottom', 'textDecorationLine'],
     button: ['fontSize', 'fontWeight', 'lineHeight', 'color', 'backgroundColor', 'backgroundImage', 'borderTop', 'borderRadius', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'height', 'minWidth', 'boxShadow', 'textTransform', 'letterSpacing', 'marginTop'],
@@ -491,9 +493,10 @@ async function convert(page: Page, url: string, rtl: boolean) {
       if (!s) return {};
       const st = rtl ? toLtr(prune(s)) : prune(s);
       // The app's Container handles widths; drop the stretch-row artefacts.
-      if (role === 'box') {
+      if (role === 'box' || role === 'row') {
         delete st.maxWidth;
-        if (st.paddingLeft === st.paddingRight && STRETCH_PADDING[bp]!.includes(st.paddingLeft ?? '')) {
+        // Rows only: a column's 15px side padding is its real gutter (the only one on phones).
+        if (role === 'row' && st.paddingLeft === st.paddingRight && STRETCH_PADDING[bp]!.includes(st.paddingLeft ?? '')) {
           delete st.paddingLeft;
           delete st.paddingRight;
         }
