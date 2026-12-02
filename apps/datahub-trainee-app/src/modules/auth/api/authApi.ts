@@ -12,21 +12,28 @@ import { HandoffError, parseHandoffToken, readAccessToken } from '@/core/auth/wo
 
 export type { SimulationProfile };
 
+/** The session an access token stands for; `no-access` for a user who may not open this app. */
+function sessionFromAccessToken(accessToken: string): Session {
+  const claims = readAccessToken(accessToken);
+  if (!canOpenTraineeApp(claims)) throw new HandoffError('no-access');
+  return {
+    user: { id: claims.userId, email: claims.email, name: claims.displayName, workspaceRoles: claims.roles },
+    token: accessToken,
+    permissions: claims.permissions,
+    expiresAt: new Date(claims.expiresAt).toISOString(),
+  };
+}
+
 export const authApi = {
+  /** The session of a renewed access token the Workspace reported (same reading as the handoff). */
+  sessionFromAccessToken,
+
   /**
    * Single sign-in from the DataHub Workspace (`/sso#token=…`). Throws `HandoffError` for a missing, malformed or
    * expired token, or for a Workspace user who may not open this app (`no-access`) — all shown with one message.
    */
   async exchangeHandoff(token: string | null): Promise<Session> {
-    const { accessToken } = parseHandoffToken(token);
-    const claims = readAccessToken(accessToken);
-    if (!canOpenTraineeApp(claims)) throw new HandoffError('no-access');
-    return {
-      user: { id: claims.userId, email: claims.email, name: claims.displayName, workspaceRoles: claims.roles },
-      token: accessToken,
-      permissions: claims.permissions,
-      expiresAt: new Date(claims.expiresAt).toISOString(),
-    };
+    return sessionFromAccessToken(parseHandoffToken(token).accessToken);
   },
 
   /** Mock only: the directory users a tester may "view as". */

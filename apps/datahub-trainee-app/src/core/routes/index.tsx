@@ -87,8 +87,8 @@ export const routes: RouteObject[] = [
       { index: true, element: <Landing /> },
       { path: 'dashboard', element: guarded(['dashboard.view'], DashboardPage) },
       { path: 'trainings', element: guarded(['trainings.manage', 'trainings.learn'], TrainingsPage) },
-      // `:tab` is one of overview | content | assignments | trainees (the page redirects unknown or forbidden tabs).
-      { path: 'trainings/:trainingId/:tab?', element: guarded(['trainings.manage', 'trainings.learn'], TrainingDetailPage) },
+      // `:tab` is one of overview | content | assignments | trainees (the page redirects unknown or forbidden tabs); `:lessonId` (only with content) is the lesson a learner is studying.
+      { path: 'trainings/:trainingId/:tab?/:lessonId?', element: guarded(['trainings.manage', 'trainings.learn'], TrainingDetailPage) },
       { path: 'enrollments', element: guarded(['enrollments.manage'], EnrollmentsPage) },
       { path: 'users', element: guarded(['users.manage'], UsersPage) },
       { path: 'users/:userId/evaluations', element: guarded(['evaluations.manage'], UserEvaluationsPage) },

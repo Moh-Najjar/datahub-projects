@@ -1,12 +1,15 @@
-import { render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { render, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 
+afterEach(() => vi.unstubAllGlobals());
+
 describe('App (smoke test)', () => {
-  it('boots with the real browser router and sends signed-out users to sign-in', async () => {
+  it('boots with the real browser router and sends signed-out users to the Workspace', async () => {
+    const replace = vi.fn();
+    vi.stubGlobal('location', { ...window.location, replace });
     window.history.replaceState(null, '', '/');
     render(<App />);
-    expect(await screen.findByRole('heading', { level: 1, name: 'Sign in' })).toBeTruthy();
-    await waitFor(() => expect(window.location.pathname).toBe('/login'));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('http://localhost:3000/workspace/open/hr-admin/'));
   });
 });

@@ -30,11 +30,14 @@ import { useFeedback } from '@/modules/shared/hooks/feedbackContext';
 import { PageContainer } from '@/modules/shared/PageContainer';
 import { PageHeader } from '@/modules/shared/PageHeader';
 import { ProgressIndicator } from '@/modules/shared/ProgressIndicator';
-import { ErrorState } from '@/modules/shared/states';
+import { ErrorState, SkeletonBlock } from '@/modules/shared/states';
 import { StatusChip } from '@/modules/shared/StatusChip';
 import { apiErrorMessage } from '@/modules/shared/utils/apiMessage';
 import { AssignmentsTab } from './components/AssignmentsTab';
 import { ContentTab } from './components/ContentTab';
+import { LearningView } from './components/LearningView';
+import { LearnerHero } from './components/LearnerHero';
+import { LearnerOverview } from './components/LearnerOverview';
 import { TraineesTab } from './components/TraineesTab';
 import { TrainingFormDialog } from './components/TrainingFormDialog';
 import { useDeleteTraining, useTraining, useUpdateTraining } from './hooks/useTrainings';
@@ -46,7 +49,7 @@ export default function TrainingDetailPage() {
   const navigate = useNavigate();
   const feedback = useFeedback();
   const { can, actor } = useAuth();
-  const { trainingId, tab: tabParam } = useParams();
+  const { trainingId, tab: tabParam, lessonId } = useParams();
   const query = useTraining(trainingId);
   const update = useUpdateTraining();
   const del = useDeleteTraining();
@@ -59,7 +62,7 @@ export default function TrainingDetailPage() {
   const canSubmit = !!actor && isLearnerRole(actor.role);
   const tabs: TrainingTab[] = TRAINING_TABS.filter((tab) => tab !== 'trainees' || canAuthor);
   const tab: TrainingTab = (tabParam as TrainingTab | undefined) ?? 'overview';
-  if (tabParam && !tabs.includes(tab)) return <Navigate to={ROUTES.training(trainingId ?? '')} replace />;
+  if ((tabParam && !tabs.includes(tab)) || (lessonId && (tab !== 'content' || canAuthor))) return <Navigate to={ROUTES.training(trainingId ?? '')} replace />;
 
   if (query.isError) {
     return (
@@ -91,7 +94,8 @@ export default function TrainingDetailPage() {
 
   return (
     <PageContainer>
-      <PageHeader
+      {!canAuthor && <LearnerHero training={training} compact={tab === 'content'} />}
+      {canAuthor && <PageHeader
         title={training?.title ?? '…'}
         subtitle={training ? [training.departmentName, training.trainerName ? fill(t.trainings.trainerBy, { name: training.trainerName }) : null].filter(Boolean).join(' · ') : undefined}
         eyebrow={training ? <StatusChip kind="training" value={training.status} /> : <Skeleton width={80} height={26} />}
@@ -108,7 +112,7 @@ export default function TrainingDetailPage() {
             </>
           ) : undefined
         }
-      />
+      />}
 
       <Tabs value={tab} onChange={(_, value: TrainingTab) => navigate(ROUTES.training(trainingId ?? '', value))} variant="scrollable" scrollButtons="auto" aria-label={t.trainings.tabs.label} sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
         {tabs.map((value) => (
@@ -117,8 +121,8 @@ export default function TrainingDetailPage() {
       </Tabs>
 
       <Box role="tabpanel" id={`training-panel-${tab}`} aria-labelledby={`training-tab-${tab}`}>
-        {tab === 'overview' && <Overview training={training} />}
-        {tab === 'content' && trainingId && <ContentTab trainingId={trainingId} canAuthor={canAuthor} />}
+        {tab === 'overview' && (canAuthor ? <Overview training={training} /> : <LearnerOverview training={training} />)}
+        {tab === 'content' && trainingId && (canAuthor ? <ContentTab trainingId={trainingId} canAuthor /> : training ? <LearningView training={training} lessonId={lessonId} /> : <SkeletonBlock lines={6} height={28} />)}
         {tab === 'assignments' && trainingId && <AssignmentsTab trainingId={trainingId} canAuthor={canAuthor} canSubmit={canSubmit} />}
         {tab === 'trainees' && trainingId && canAuthor && <TraineesTab trainingId={trainingId} />}
       </Box>

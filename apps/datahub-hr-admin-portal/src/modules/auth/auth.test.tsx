@@ -14,18 +14,16 @@ function stubLocation() {
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe('sign-in page (the DataHub Workspace is the only sign-in)', () => {
-  it('has no form and no demo accounts — only the demo-data notice and the Workspace', async () => {
-    stubLocation();
+describe('no sign-in page here (the DataHub Workspace sign-in is the only one)', () => {
+  it('the old /login address goes to the Workspace sign-in — no form, no demo accounts', async () => {
+    const { replace } = stubLocation();
     renderApp('/login');
-    expect(await screen.findByText('Demo data — simulated HR records')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Continue to DataHub Portals' }).getAttribute('href')).toBe('http://localhost:3000/workspace/open/hr-admin/');
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('http://localhost:3000/workspace/open/hr-admin/'));
     expect(document.querySelector('input, form')).toBeNull();
-    expect(screen.queryByRole('button', { name: /^Sign in/ })).toBeNull();
     expect(screen.queryByText(/Demo accounts/)).toBeNull();
   });
 
-  it('sends Arabic users to the Arabic Workspace', async () => {
+  it('sends Arabic users to the Arabic Workspace sign-in', async () => {
     await i18n.changeLanguage('ar');
     const { replace } = stubLocation();
     renderApp('/login');
@@ -36,16 +34,15 @@ describe('sign-in page (the DataHub Workspace is the only sign-in)', () => {
 describe('protected routes and sign-out', () => {
   it('sends signed-out users to the Workspace', async () => {
     const { replace } = stubLocation();
-    const { router } = renderApp('/profile');
-    await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
+    renderApp('/profile');
     await waitFor(() => expect(replace).toHaveBeenCalledWith('http://localhost:3000/workspace/open/hr-admin/'));
   });
 
   it('ignores an expired stored session', async () => {
-    stubLocation();
+    const { replace } = stubLocation();
     storeSessionFor('system-admin', -1000);
-    const { router } = renderApp('/dashboard');
-    await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
+    renderApp('/dashboard');
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('http://localhost:3000/workspace/open/hr-admin/'));
     expect(sessionStorage.getItem(SESSION_STORAGE_KEY)).toBeNull();
   });
 
@@ -56,8 +53,7 @@ describe('protected routes and sign-out', () => {
     await user.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: 'Sign out' }));
     expect(assign).toHaveBeenCalledWith('http://localhost:3000/workspace/logout/');
     expect(sessionStorage.getItem(SESSION_STORAGE_KEY)).toBeNull();
-    // Regression: rendering /login here would replace the logout with /workspace/open/hr-admin/, which signs the
-    // user straight back in (the central session was never ended).
+    // Regression: sending the signed-out page to the Workspace sign-in here would replace the logout navigation.
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(replace).not.toHaveBeenCalled();
     expect(router.state.location.pathname).toBe('/dashboard');

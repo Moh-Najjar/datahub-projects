@@ -93,21 +93,19 @@ describe('single sign-in from the DataHub Workspace (/sso)', () => {
     ['expired access token', () => `#token=${testHandoffToken({ claims: { exp: Math.floor(Date.now() / 1000) - 60 } })}`],
     ['wrong issuer', () => `#token=${testHandoffToken({ issuer: 'someone-else' })}`],
     ['no access to this app (no role, no training permission)', () => `#token=${testHandoffToken({ claims: { role: [], permission: 'hr.leave.view' } })}`],
-  ])('a %s handoff shows an error and a way back to the Workspace — no form, no redirect loop', async (_, hash) => {
+  ])('a %s handoff goes to the Workspace sign-in — no sign-in page here, no form, no loop through open', async (_, hash) => {
     const { replace } = stubLocation();
-    const { router } = renderApp(`/sso${hash()}`);
-    expect((await screen.findByRole('alert')).textContent).toMatch(/Workspace sign-in didn't work/);
-    expect(router.state.location.pathname).toBe('/login');
-    expect(screen.getByRole('link', { name: 'Continue to DataHub Workspace' }).getAttribute('href')).toBe(`${WORKSPACE}/workspace/open/academy-admin/`);
+    renderApp(`/sso${hash()}`);
+    await waitFor(() => expect(replace).toHaveBeenCalledWith(`${WORKSPACE}/workspace/login/`));
+    expect(replace).toHaveBeenCalledTimes(1);
     expect(document.querySelector('input')).toBeNull();
-    expect(replace).not.toHaveBeenCalled();
     expect(storedSession()).toBeNull();
   });
 
   it('a failed handoff ends a previous session in the same tab', async () => {
-    stubLocation();
+    const { replace } = stubLocation();
     renderApp('/sso#token=garbage', { as: U.superAdmin });
-    await screen.findByRole('alert');
+    await waitFor(() => expect(replace).toHaveBeenCalled());
     expect(storedSession()).toBeNull();
   });
 });
@@ -136,14 +134,12 @@ describe('signed-out visitors and the central login', () => {
     await waitFor(() => expect(replace).toHaveBeenCalledWith(`${WORKSPACE}/ar/workspace/open/academy-admin/`));
   });
 
-  it('stops redirecting automatically when the session check keeps ending sessions (loop guard)', async () => {
+  it('goes to the Workspace sign-in (not back through open) when the session check keeps ending sessions (loop guard)', async () => {
     const { replace } = stubLocation();
     recordWorkspaceEnded();
     recordWorkspaceEnded();
     renderApp('/login');
-    expect((await screen.findByRole('alert')).textContent).toMatch(/keeps ending the session/);
-    expect(replace).not.toHaveBeenCalled();
-    expect(screen.getByRole('link', { name: 'Continue to DataHub Workspace' })).toBeTruthy();
+    await waitFor(() => expect(replace).toHaveBeenCalledWith(`${WORKSPACE}/workspace/login/`));
   });
 
   it('a signed-in user opening /login goes straight to their home page', async () => {
@@ -173,7 +169,7 @@ describe('central sign-out', () => {
 });
 
 describe('Workspace session synchronisation', () => {
-  const embedded = (userId: string) => ({ email: sessionFor(userId).user.email, expiresAt: new Date(Date.now() + 600_000).toISOString() });
+  const embedded = (userId: string) => ({ email: sessionFor(userId).user.email, expiresAt: new Date(Date.now() + 600_000).toISOString(), accessToken: 'test-token' });
 
   it('embeds the Workspace session check and ends the session when the Workspace session ends', async () => {
     stubLocation();
@@ -186,6 +182,27 @@ describe('Workspace session synchronisation', () => {
     reportWorkspaceSession(null);
     await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
     expect(storedSession()).toBeNull();
+  });
+
+  it('takes over the access token the Workspace renewed (refresh) instead of ending at expiry', async () => {
+    renderApp('/dashboard', { as: U.superAdmin });
+    await screen.findByRole('button', { name: 'Account menu' });
+    const session = sessionFor(U.superAdmin);
+    const exp = Math.floor(Date.now() / 1000) + 3600;
+    const renewed = testAccessToken({ sub: session.user.id, email: session.user.email, role: 'employee', exp });
+    reportWorkspaceSession({ email: session.user.email, expiresAt: new Date(exp * 1000).toISOString(), accessToken: renewed });
+    await waitFor(() => expect(storedSession()?.token).toBe(renewed));
+    expect(new Date(storedSession()!.expiresAt).getTime()).toBe(exp * 1000);
+  });
+
+  it('ends the session when the renewed token belongs to another user', async () => {
+    renderApp('/dashboard', { as: U.superAdmin });
+    await screen.findByRole('button', { name: 'Account menu' });
+    const session = sessionFor(U.superAdmin);
+    const exp = Math.floor(Date.now() / 1000) + 3600;
+    const other = testAccessToken({ sub: 'someone-else', email: session.user.email, role: 'employee', exp });
+    reportWorkspaceSession({ email: session.user.email, expiresAt: new Date(exp * 1000).toISOString(), accessToken: other });
+    await waitFor(() => expect(storedSession()).toBeNull());
   });
 
   it('does not end the session on "signed out" before the frame ever confirmed this user (cross-site storage)', async () => {

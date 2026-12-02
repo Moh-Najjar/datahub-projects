@@ -103,6 +103,16 @@ export interface DbEnrollment {
   completedAt: string | null;
 }
 
+/** A trainee's lesson progress in one training: which materials (lessons) they completed and where they stopped. */
+export interface DbLessonProgress {
+  id: string;
+  enrollmentId: string;
+  trainingId: string;
+  userId: string;
+  completedMaterialIds: string[];
+  lastMaterialId: string | null;
+}
+
 export interface DbEvaluationCategory {
   id: string;
   categoryName: string;
@@ -146,6 +156,7 @@ export interface MockDatabase {
   assignments: DbAssignment[];
   submissions: DbSubmission[];
   enrollments: DbEnrollment[];
+  lessonProgress: DbLessonProgress[];
   evaluations: DbEvaluation[];
   activities: DbActivity[];
   /** Counter behind `newId`. */

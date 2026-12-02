@@ -16,11 +16,15 @@ export type WorkspaceHandoffIssuer = 'datahub-workspace-prototype';
  * hidden `/workspace-session.html` page; it answers with `postMessage` — to their origin only — whether the central
  * session still exists and for whom (and announces every change, e.g. a sign-out in another tab). An application whose
  * user no longer matches ends its own session.
+ *
+ * Token renewal: the Workspace renews its access token with the refresh-token cookie (only the Workspace holds it). The
+ * report carries the CURRENT access token, so an application whose own token is about to expire (or has) takes the
+ * renewed one — the same token the handoff gives, sent only to the application origins configured in the Workspace.
  */
 export interface WorkspaceSessionStatus {
   type: 'datahub-workspace:session';
   /** The signed-in account, or `null` after sign-out / expiry. */
-  session: { email: string; expiresAt: string } | null;
+  session: { email: string; expiresAt: string; accessToken: string } | null;
 }
 
 /** Sent by an embedding application to ask for the current `WorkspaceSessionStatus`. */

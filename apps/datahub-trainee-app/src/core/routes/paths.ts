@@ -10,6 +10,8 @@ export const ROUTES = {
   dashboard: '/dashboard',
   trainings: '/trainings',
   training: (id: string, tab?: 'overview' | 'content' | 'assignments' | 'trainees') => (tab && tab !== 'overview' ? `/trainings/${encodeURIComponent(id)}/${tab}` : `/trainings/${encodeURIComponent(id)}`),
+  /** One lesson (a material) of a training, in the learner's learning view. */
+  lesson: (trainingId: string, lessonId: string) => `/trainings/${encodeURIComponent(trainingId)}/content/${encodeURIComponent(lessonId)}`,
   enrollments: '/enrollments',
   users: '/users',
   userEvaluations: (userId: string) => `/users/${encodeURIComponent(userId)}/evaluations`,

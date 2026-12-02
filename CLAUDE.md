@@ -28,7 +28,9 @@ all inside its own folder. There is deliberately **no** shared runtime package.
   Portal and the Trainee App have no sign-in form — it receives the access token in a short-lived handoff at `/sso`, reads the user, role and
   permissions (backend names, e.g. `hr.leave.approve.team`) from it, and follows the central session through the
   website's hidden `/workspace-session.html` (contracts: `WorkspaceHandoffPayload`, `WorkspaceSessionStatus` in
-  shared-types). Every Sign out goes to `/workspace/logout/`. Invited accounts are activated on the website's
+  shared-types). Every Sign out goes to `/workspace/logout/`. **Token refresh is central:** only the Workspace holds the refresh-token cookie and
+  renews the access token; the apps take the renewed token from the session report (`WorkspaceSessionStatus.session.accessToken`) and
+  `/workspace/open/<app>/` renews before every handoff. The apps have no sign-in page: signed out → Workspace open/login. Invited accounts are activated on the website's
   `/activate?token=…` (anonymous `POST /api/v1/auth/activate-invitation`), then sign in at the Workspace. HR data is still simulated — see both apps' CLAUDE.md.
 - **One admin design language (violet, since 2026-11-24):** the HR Admin Portal, the Trainee App and Blogs Admin share the same tokens, theme and shell (light only): violet accent, full-width top bar above a compact sidebar (text wordmark, uppercase group labels, text-only items, 14px), flat cards, large-number KPI cards, tonal pill chips, uppercase table headers. The Trainee App's `core/theme` is the source the others were generated from. Apps never import each other, so these are intentional copies — when you change tokens, theme or shell conventions in one, mirror the change in the other two (see each app's CLAUDE.md).
 - **Stay in scope:** when working on one app, do not modify the other. A change to shared-types must keep both

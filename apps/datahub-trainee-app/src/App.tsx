@@ -3,6 +3,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from 'react-router-dom';
 import { createQueryClient } from '@/core/api/queryClient';
 import { AuthProvider } from '@/core/auth/AuthProvider';
+import { authApi } from '@/modules/auth/api/authApi';
 import { router } from '@/core/routes';
 import { AppThemeProvider } from '@/core/theme/AppThemeProvider';
 import { LocaleProvider } from '@/i18n/LocaleProvider';
@@ -16,7 +17,7 @@ export default function App() {
       <LocaleProvider>
         <AppThemeProvider>
           <FeedbackProvider>
-            <AuthProvider>
+            <AuthProvider sessionFromAccessToken={authApi.sessionFromAccessToken}>
               <RouterProvider router={router} />
             </AuthProvider>
           </FeedbackProvider>

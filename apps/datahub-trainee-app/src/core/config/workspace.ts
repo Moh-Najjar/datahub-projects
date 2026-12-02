@@ -41,6 +41,9 @@ export const workspaceHomeUrl = (language: Locale) => workspacePage('', language
 /** Opens this app through the Workspace: its sign-in first when needed, then back here already signed in. */
 export const workspaceOpenUrl = (language: Locale) => workspacePage(`open/${WORKSPACE_APP_ID}/`, language);
 
+/** The Workspace sign-in itself (where a failed handoff goes — never back through `open`, which would repeat it). */
+export const workspaceLoginUrl = (language: Locale) => workspacePage('login/', language);
+
 /** Ends the central session and shows the Workspace sign-in. */
 export const workspaceLogoutUrl = (language: Locale) => workspacePage('logout/', language);
 

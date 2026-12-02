@@ -248,8 +248,16 @@ application. Every account is a backend account (`api/workspaceAuth.ts`); there 
   application's Sign out lands here), `/workspace/open/<app>/` (opens an application as the signed-in user; sign-in
   first when needed; the cards and the HR portal use it). `workspace` is a reserved blog slug.
 - **Session check page** `/workspace-session.html` (second Vite entry, `src/portalsSession.ts` → `api/sessionBridge.ts`,
-  no React): embedded hidden by the HR portal; reports the central session (account email + expiry, or `null`) with
-  `postMessage` to the HR portal origin only — on load, on request and on every change, also from other tabs.
+  no React): embedded hidden by the HR portal and the Trainee App; reports the central session (account email, expiry and
+  the current ACCESS TOKEN, or `null`) with `postMessage` to the configured application origins only — on load, on request
+  and on every change, also from other tabs. **Token renewal for the apps:** only the Workspace holds the refresh-token
+  cookie, so it renews (`renewIfExpiring`, on every request from an app) and the apps take the renewed token from the report
+  (`WorkspaceSessionCheck`, same user, later expiry); apps also ask shortly before their token expires and when the window
+  regains focus after the PC slept. `/workspace/open/<app>/` renews the session first when its token is about to expire, so a
+  handoff never carries a token that dies at once (refused renewal → the Workspace sign-in, then back).
+- **Sign-in layout** (`components/AuthCard`, shared with the activation page): split screen like the Trainee App / HR Admin
+  sign-in — brand panel (logo, `workspace.panel` copy, three highlights; hidden below `md`) beside a flat sign-in card, "Back to
+  website" and the language switch on top, in the site's own blue identity.
 - **Sign-in** (`WorkspaceLoginPage` → `hooks/useSignIn` mutation → `signIn`): email + password →
   `POST /api/v1/auth/login` (`core/api/auth.ts`; 400 `Authentication.InvalidCredentials` → "email or
   password is incorrect"), then `GET /api/v1/auth/portals` with the new token. The backend session keeps the access token

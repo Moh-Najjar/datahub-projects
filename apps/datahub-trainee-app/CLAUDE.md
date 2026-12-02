@@ -72,12 +72,14 @@ switches the business identity for testing — it never changes the session, tok
 
 `/sso#token=…` (base64url `WorkspaceHandoffPayload`: issuer, e-mail, ~2 min link expiry, backend access token) → parsed once,
 hash stripped, JWT claims decoded (not verified — the backend does) → session in this tab's `sessionStorage`
-(`datahub-trainee.session`), ends at token expiry. Signed-out → `/login` (only a "redirecting" status, no page) → Workspace `/workspace/open/academy-admin/`; the page asked
+(`datahub-trainee.session`), ends at token expiry. Signed-out → `/login` (only a "redirecting" status, no sign-in page) → Workspace `/workspace/open/academy-admin/` (a failed handoff or the loop guard → `/workspace/login/` instead); the page asked
 for is kept in this tab (`core/auth/returnTo.ts`) and `/sso` returns there instead of the landing page. Material links
 render only `http(s)` addresses (`core/utils/safeUrl.ts`) — an empty `href` would reopen this app in a new tab.
 Sign out → Workspace `/workspace/logout/`. `/activate?token=…` (public; invitation e-mails built with this app's origin)
 forwards unchanged to the website's activation page `<VITE_WORKSPACE_URL>/activate/?token=…` — activation is the website's. While signed in, the hidden `/workspace-session.html` (embedded iframe) reports the
-central session; ended or another account → this session ends (loop guard after two endings in 30 s). Tokens are never logged
+central session; ended or another account → this session ends (loop guard after two endings in 30 s). The report also carries the Workspace's
+renewed access token (the app never holds a refresh token): same user and later expiry → `AuthProvider.onWorkspaceToken` replaces the session
+(`authApi.sessionFromAccessToken`); the app asks 90 s before expiry and on window focus (after the PC slept). Tokens are never logged
 or put in `localStorage`. `VITE_WORKSPACE_URL` (dev default `http://localhost:3000`). The website needs `VITE_TRAINEE_APP_URL`
 (dev default `http://localhost:3002`). Production values live in the git-ignored `.env.production` of each app; this app is
 deployed to Azure App Service (Windows/IIS) by uploading `dist/` (`public/web.config` = SPA fallback).
@@ -134,6 +136,12 @@ physical `left/right`; icons that point must flip with `theme.direction`. Every 
 (`tsc` fails if keys differ; a test checks identical keys and placeholders). Dates/numbers via `i18n/format.ts` (Latin digits).
 Every data view has loading / empty / error states; destructive actions are confirmed. Print: the certificate page uses
 `@media print` (A4 landscape) and hides the shell.
+
+## Learning view (trainees, 2026-12-02)
+
+Learners (not authors) get a lesson-based experience at `/trainings/:id/content/:lessonId` (`trainings/components/LearningView`): each **material is a lesson** (no sections: the backend has none), a collapsible curriculum (drawer on small screens), ONE lesson in a reading column, Previous · Mark as complete · Next. `/content` redirects to where the trainee should continue. Authors keep the management list (`ContentTab`); a lesson URL redirects them to the overview.
+- **One progress rule:** `core/utils/lessonProgress.ts` (completed lessons ÷ lessons, rounded; 0 Assigned · 1–99 In Progress · 100 Completed via `enrollmentRules`). Mock: `lessonProgressMock` (DB table `lessonProgress`, schema v2) recalculates the learner's OWN enrollment. Real API (no lesson endpoints): completions in `localStorage` per enrollment + best-effort push of the percentage / completion / certificate (`lessonProgressHttp.ts`).
+- **Lesson text** is a safe Markdown subset (`utils/markdown.ts` → React elements, never HTML): headings, lists, quotes, `> [!NOTE|TIP|IMPORTANT|WARNING]` callouts, fenced code (own highlighter `utils/highlight.ts`, copy button, always LTR), http(s) images/links only. Videos: YouTube/Vimeo (validated id, fixed host, sandboxed) and direct files (`utils/video.ts`).
 
 ## Tests
 

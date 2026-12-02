@@ -7,8 +7,13 @@ const REQUEST: WorkspaceSessionRequest = { type: 'datahub-workspace:session-requ
 interface WorkspaceSessionCheckProps {
   /** Email of this portal's signed-in user. */
   email: string;
+  /** The session's access token and its expiry (ISO) — renewed ones come from the Workspace. */
+  accessToken: string;
+  expiresAt: string;
   /** Called when the central session no longer exists or belongs to someone else. */
   onEnded: () => void;
+  /** Called with the Workspace's renewed access token (the same user, a later expiry). */
+  onToken: (accessToken: string) => void;
 }
 
 /**
@@ -25,11 +30,13 @@ interface WorkspaceSessionCheckProps {
  * never see the central session and would always say "signed out". Until confirmed, only "another user" ends the
  * session; the token's expiry still does (AuthProvider).
  */
-export function WorkspaceSessionCheck({ email, onEnded }: WorkspaceSessionCheckProps) {
+export function WorkspaceSessionCheck({ email, accessToken, expiresAt, onEnded, onToken }: WorkspaceSessionCheckProps) {
   const frame = useRef<HTMLIFrameElement>(null);
   const ended = useRef(onEnded);
+  const current = useRef({ onToken, accessToken, expiresAt });
   useEffect(() => {
     ended.current = onEnded;
+    current.current = { onToken, accessToken, expiresAt };
   });
 
   useEffect(() => {
@@ -45,6 +52,9 @@ export function WorkspaceSessionCheck({ email, onEnded }: WorkspaceSessionCheckP
         if (confirmed) ended.current();
       } else if (central.email.toLowerCase() === email.toLowerCase()) {
         confirmed = true;
+        // The Workspace renewed its token (refresh): take it instead of ending this session at expiry.
+        const mine = current.current;
+        if (central.accessToken && central.accessToken !== mine.accessToken && Date.parse(central.expiresAt) > Date.parse(mine.expiresAt)) mine.onToken(central.accessToken);
       } else {
         ended.current();
       }
@@ -60,6 +70,14 @@ export function WorkspaceSessionCheck({ email, onEnded }: WorkspaceSessionCheckP
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [email]);
+
+  // Shortly before the token expires, ask the Workspace for its (renewed) token — once per expiry.
+  useEffect(() => {
+    if (!WORKSPACE_ORIGIN) return;
+    const origin = WORKSPACE_ORIGIN;
+    const timer = setTimeout(() => frame.current?.contentWindow?.postMessage(REQUEST, origin), Math.max(0, Date.parse(expiresAt) - Date.now() - 90_000));
+    return () => clearTimeout(timer);
+  }, [expiresAt]);
 
   if (!WORKSPACE_SESSION_CHECK_URL) return null;
   return (

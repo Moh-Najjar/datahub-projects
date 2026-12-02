@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type R
 import { useQueryClient } from '@tanstack/react-query';
 import { hasAnyPermission, hasPermission, isRole, permissionsVersion, setSignedInPermissions, subscribePermissions } from '@/core/config/permissions';
 import { AuthContext, SESSION_STORAGE_KEY, type AuthContextValue, type Session } from './authContext';
-import { recordWorkspaceEnded } from './workspaceEnded';
 import { WorkspaceSessionCheck } from './WorkspaceSessionCheck';
 
 function isSession(value: unknown): value is Session {
@@ -37,7 +36,7 @@ function writeStoredSession(session: Session | null) {
 }
 
 /** Holds the session; `useAuth()` reads it. Must sit inside the QueryClientProvider (sign-out clears the cache). */
-export function AuthProvider({ children }: { children: ReactNode }) {
+export function AuthProvider({ children, sessionFromAccessToken }: { children: ReactNode; sessionFromAccessToken?: (accessToken: string) => Session }) {
   const queryClient = useQueryClient();
   const [session, setSession] = useState<Session | null>(() => {
     const stored = readStoredSession();
@@ -102,17 +101,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [session, signIn, signOut, signOutTo, permissionVersion]);
 
+  // The Workspace renewed its access token (refresh): continue with it — same user only; anything else ends the session.
+  const onWorkspaceToken = useCallback(
+    (accessToken: string) => {
+      if (!sessionFromAccessToken || !session) return;
+      try {
+        const next = sessionFromAccessToken(accessToken);
+        if (next.user.id === session.user.id) signIn(next);
+        else signOut();
+      } catch {
+        signOut();
+      }
+    },
+    [sessionFromAccessToken, session, signIn, signOut],
+  );
+
   // The central Workspace session ended or changed (e.g. Sign out in another tab): end this one too. RequireAuth then
   // sends the user back through the Workspace sign-in.
   const onWorkspaceEnded = useCallback(() => {
-    recordWorkspaceEnded();
     signOut();
   }, [signOut]);
 
   return (
     <AuthContext value={value}>
       {children}
-      {session && <WorkspaceSessionCheck email={session.user.email} onEnded={onWorkspaceEnded} />}
+      {session && <WorkspaceSessionCheck email={session.user.email} accessToken={session.token} expiresAt={session.expiresAt} onEnded={onWorkspaceEnded} onToken={onWorkspaceToken} />}
     </AuthContext>
   );
 }

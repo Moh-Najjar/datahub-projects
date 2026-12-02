@@ -9,17 +9,13 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/core/context/authContext';
 import { authApi } from '@/modules/auth/api/authApi';
 import { readHandoffToken } from '@/modules/auth/handoff/workspaceHandoff';
-
-/** Location state that tells the sign-in page a Workspace sign-in failed. */
-export interface HandoffFailedState {
-  handoffFailed: true;
-}
+import ToWorkspaceLogin from '@/modules/auth/ToWorkspaceLogin';
 
 /**
  * `/sso#token=…` — single sign-in from the DataHub Workspace (public, outside `RequireAuth`). Reads the token from the
  * hash ONCE, removes it from the address bar and history entry, exchanges it for this portal's session
  * (`authApi.exchangeHandoff`) and goes to `/` (the role's landing page) — no sign-in form. A missing, expired or invalid
- * token ends any previous session in this tab and shows `/login` with a short error (without redirecting again).
+ * token ends any previous session in this tab and goes to the Workspace sign-in.
  */
 export default function SsoPage() {
   const { t } = useTranslation('auth');
@@ -46,7 +42,7 @@ export default function SsoPage() {
   }, [mutate, token, navigate, location.pathname, location.search]);
 
   if (exchange.isSuccess) return <Navigate to="/" replace />;
-  if (exchange.isError) return <Navigate to="/login" replace state={{ handoffFailed: true } satisfies HandoffFailedState} />;
+  if (exchange.isError) return <ToWorkspaceLogin to="login" />;
 
   return (
     <Box component="main" role="status" sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', bgcolor: 'background.default', px: 2 }}>

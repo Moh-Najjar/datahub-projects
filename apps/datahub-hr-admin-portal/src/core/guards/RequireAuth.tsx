@@ -1,31 +1,18 @@
 import type { ReactNode } from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import { useAuth } from '@/core/context/authContext';
 
-/** Where RequireAuth stores the page a signed-out user tried to open. */
-interface LoginState {
-  from?: unknown;
-}
-
 /**
- * Sends signed-out users to /login, remembering where they were going.
+ * Shows `signedOut` (the redirect to the Workspace sign-in) to signed-out users.
  * UI routing only — protected data must be protected by the backend.
  */
-export function RequireAuth({ children }: { children: ReactNode }) {
+export function RequireAuth({ signedOut, children }: { signedOut: ReactNode; children: ReactNode }) {
   const { isAuthenticated } = useAuth();
-  const location = useLocation();
-  if (!isAuthenticated) return <Navigate to="/login" replace state={{ from: location.pathname + location.search } satisfies LoginState} />;
-  return children;
+  return isAuthenticated ? children : signedOut;
 }
 
-/**
- * For /login: once signed in (including right after a successful sign-in), go to the page the user
- * originally asked for, or to `fallback` (their landing page). The single place that decides post-login navigation.
- */
+/** For the old `/login` address: signed in → the landing page `fallback`; signed out → `children` (to the Workspace). */
 export function RedirectIfAuthenticated({ fallback, children }: { fallback: string; children: ReactNode }) {
   const { isAuthenticated } = useAuth();
-  const from = (useLocation().state as LoginState | null)?.from;
-  if (!isAuthenticated) return children;
-  const target = typeof from === 'string' && from.startsWith('/') && !from.startsWith('/login') ? from : fallback;
-  return <Navigate to={target} replace />;
+  return isAuthenticated ? <Navigate to={fallback} replace /> : children;
 }

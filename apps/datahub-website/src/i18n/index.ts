@@ -73,6 +73,13 @@ export interface UiStrings {
     name: string;
     pageTitle: string;
     switchLanguage: string;
+    /** The side panel of the account pages (sign-in, activation). */
+    panel: {
+      title: string;
+      body: string;
+      highlights: readonly string[];
+      hint: string;
+    };
     login: {
       title: string;
       subtitle: string;

@@ -6,6 +6,7 @@ import { createQueryClient } from '@/core/api/queryClient';
 import { ROLE_PERMISSIONS, type Role } from '@/core/config/permissions';
 import { SESSION_STORAGE_KEY, type Session } from '@/core/context/authContext';
 import { AuthProvider } from '@/core/context/AuthProvider';
+import { authApi } from '@/modules/auth/api/authApi';
 import { routes } from '@/core/routes';
 import { AppThemeProvider } from '@/core/theme/AppThemeProvider';
 import { DIRECTORY_SEED } from '@/modules/users/mock/seed';
@@ -37,7 +38,7 @@ export function renderApp(path = '/', options: { as?: Role } = {}) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   const utils = render(
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
+      <AuthProvider sessionFromAccessToken={authApi.sessionFromAccessToken}>
         <AppThemeProvider>
           <RouterProvider router={router} />
         </AppThemeProvider>

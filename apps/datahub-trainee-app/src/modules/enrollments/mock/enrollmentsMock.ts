@@ -144,6 +144,7 @@ export const enrollmentsMock = {
     const enrollment = find(actor, id);
     const database = db();
     database.enrollments = database.enrollments.filter((e) => e.id !== enrollment.id);
+    database.lessonProgress = database.lessonProgress.filter((p) => p.enrollmentId !== enrollment.id);
     database.evaluations.forEach((e) => {
       if (e.enrollmentId === enrollment.id) e.enrollmentId = null;
     });

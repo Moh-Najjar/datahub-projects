@@ -162,6 +162,7 @@ export const trainingsMock = {
     database.assignments = database.assignments.filter((a) => a.trainingId !== id);
     database.materials = database.materials.filter((m) => m.trainingId !== id);
     database.enrollments = database.enrollments.filter((e) => e.trainingId !== id);
+    database.lessonProgress = database.lessonProgress.filter((p) => p.trainingId !== id);
     database.evaluations.forEach((e) => {
       if (e.enrollmentId && enrollmentIds.has(e.enrollmentId)) e.enrollmentId = null;
     });

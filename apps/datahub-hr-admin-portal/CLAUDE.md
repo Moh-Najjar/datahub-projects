@@ -55,7 +55,7 @@ src/
 │   ├── shared/            reusable UI: LanguageSwitcher, ThemeModeSwitcher, DemoModeNotice, BrandMark, PageHeader,
 │   │                      list/form/page blocks (DataTable, ListToolbar, FormDialog, Panel…), charts/ (ECharts), hooks/, utils/
 │   ├── layout/            AppLayout, Sidebar, TopBar, AppBreadcrumbs, UserMenu
-│   ├── auth/              LoginPage (→ Workspace), SsoPage (/sso), ProfilePage, api/authApi (session from the access
+│   ├── auth/              ToWorkspaceLogin (redirect to the Workspace sign-in — there is NO sign-in page), SsoPage (/sso), ProfilePage, api/authApi (session from the access
 │   │                      token), handoff/ (handoff + JWT parser)
 │   ├── dashboard/         DashboardPage, access.ts (widget → permissions), api/, hooks/, mock/, types/, utils/,
 │   │                      charts/ (ECharts setup + pure option builders), components/ (+ components/charts/)
@@ -130,7 +130,7 @@ The router is `core/routes/index.tsx` (`createBrowserRouter`; tests use the expo
 each page is `lazy()`-loaded into its own chunk. URLs are English-only (`/employees/:id`); the language is a user
 preference, not part of the URL.
 
-- `/login` (public, forwards to the DataHub Workspace; signed-in users are redirected), `/sso` (public; Workspace sign-in, see Authentication) → signed-in shell (`RequireAuth` + `AppLayout`): `/` redirects to
+- `/login` (old address, forwards to the Workspace sign-in; signed-in users go to their landing page), `/sso` (public; Workspace sign-in, see Authentication) → signed-in shell (`RequireAuth` + `AppLayout`): `/` redirects to
   the role's landing page (first available nav item: dashboard, or profile for Employee), `/dashboard`, `/profile`,
   `/organization/*` (sub-routes inside the module: `departments[/:id]`, `positions`, `locations[/:id]`, `hierarchy`),
   and a 404 inside the shell.
@@ -152,9 +152,14 @@ preference, not part of the URL.
     (`readAccessToken`: `sub`, `email`, `display_name`, `role`, `permission`, `exp` — the signature is the backend's to
     verify). Session = user (id = `sub`), the first role this portal knows (`ROLES`), the token's permissions
     (`permissionsFromToken`) and the token's expiry. A missing, malformed or expired token, or a user without a known
-    HR role, ends any session in this tab and shows `/login` with a short error and a "Continue to DataHub Portals" button.
-  - **Signed out:** `RequireAuth` → `/login` (`LoginPage.tsx`), which forwards at once to the Workspace's
-    `/workspace/open/hr-admin/` (sign in there if needed, then back through `/sso`). The Workspace shows the HR Admin card to
+    HR role, ends any session in this tab and goes to the Workspace sign-in (`/workspace/login/`).
+  - **Signed out:** `RequireAuth` renders `modules/auth/ToWorkspaceLogin.tsx` (`to="open"`), which goes at once to the Workspace's
+    `/workspace/open/hr-admin/` — it renews its own session silently (refresh token) or shows its sign-in, then hands back a fresh
+    token via `/sso`. There is NO sign-in page in this portal. A failed handoff goes straight to `/workspace/login/` (`to="login"`;
+    never back through `open`, which would repeat the failure). A build without `VITE_WORKSPACE_URL` only says it is not configured.
+  - **Token renewal:** the portal never holds a refresh token. `WorkspaceSessionCheck` takes the Workspace's renewed access token
+    from the session report (same user, later expiry → `AuthProvider.onWorkspaceToken` → `authApi.sessionFromAccessToken`; another
+    user ends the session), asks for it 90 s before expiry and on window focus (after the PC slept). The Workspace shows the HR Admin card to
     users whose token has `hr.*` permissions (the backend's `/portals` does not list `hr-admin` yet).
   - **Back to the Workspace:** the top bar's "DataHub Workspace" button opens the Workspace dashboard (the session stays).
   - **Sign out** (user menu) clears this session and goes to the Workspace's `/workspace/logout/`.
@@ -162,8 +167,8 @@ preference, not part of the URL.
     `/workspace-session.html`, which reports the central session by `postMessage` (Workspace origin only). Signed out
     centrally (any tab) or another account → this session ends — "signed out" only after the frame has once reported this
     user: on different sites (the two `*.azurewebsites.net` hosts; a public suffix) the frame's storage is partitioned and
-    it can never see the session, so there only the token's expiry ends the session. Loop guard (`core/context/workspaceEnded.ts`): two such
-    sign-outs within 30 s → the sign-in page stops redirecting automatically (deploy both apps on the same site).
+    it can never see the session, so there only the token's expiry ends the session.
+    (Deploy both apps on the same site.)
   - Workspace URL: `core/config/workspace.ts` (`VITE_WORKSPACE_URL`, dev default `http://localhost:3000`; production in the
     git-ignored `.env.production`). Deployed to Azure App Service (Windows/IIS): upload `dist/` (`public/web.config` = SPA
     fallback). The website's `.env.production` needs `VITE_HR_ADMIN_PORTAL_URL` = this portal's URL.

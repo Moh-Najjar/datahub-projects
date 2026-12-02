@@ -4,6 +4,7 @@ import { RouterProvider, createMemoryRouter } from 'react-router-dom';
 import { db } from '@/core/api/mock/mockDatabase';
 import { AuthProvider } from '@/core/auth/AuthProvider';
 import { SESSION_STORAGE_KEY, type Session } from '@/core/auth/authContext';
+import { authApi } from '@/modules/auth/api/authApi';
 import { routes } from '@/core/routes';
 import { AppThemeProvider } from '@/core/theme/AppThemeProvider';
 import type { Locale } from '@/i18n/languages';
@@ -43,7 +44,7 @@ export function renderApp(path: string, options: RenderOptions = {}): RenderResu
       <LocaleProvider initialLocale={options.locale ?? 'en'}>
         <AppThemeProvider>
           <FeedbackProvider>
-            <AuthProvider>
+            <AuthProvider sessionFromAccessToken={authApi.sessionFromAccessToken}>
               <RouterProvider router={router} />
             </AuthProvider>
           </FeedbackProvider>

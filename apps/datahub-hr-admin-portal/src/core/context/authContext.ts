@@ -37,7 +37,7 @@ export interface AuthContextValue {
   signOut: () => void;
   /**
    * Ends this session and LEAVES the portal for `url` (the Workspace logout). The page keeps its state until the browser
-   * unloads it: a local sign-out would render `/login`, whose own redirect to the Workspace would replace this one.
+   * unloads it: a local sign-out would render `/login`, whose redirect to the Workspace sign-in would replace this one.
    */
   signOutTo: (url: string) => void;
 }

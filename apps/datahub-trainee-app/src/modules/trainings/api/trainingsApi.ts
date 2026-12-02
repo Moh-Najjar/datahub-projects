@@ -1,5 +1,6 @@
 import { mockRequest } from '@/core/api/mock/mockRequest';
 import type { ListParams, Paginated } from '@/core/api/types';
+import { lessonProgressMock } from '../mock/lessonProgressMock';
 import { assignmentsMock } from '../mock/assignmentsMock';
 import { materialsMock } from '../mock/materialsMock';
 import { trainingsMock } from '../mock/trainingsMock';
@@ -17,8 +18,10 @@ import type {
   UpdateAssignmentInput,
   FileKind,
 } from '../types/content';
+import type { LessonProgressDto, LessonProgressQuery, SetLessonCompletedInput, VisitLessonInput } from '../types/lessonProgress';
 import type { CreateTrainingInput, ReorderInput, TrainingDto, TrainingFilters, TrainingOption, TrainingRosterEntry, UpdateTrainingInput } from '../types/training';
 import { usesMockData } from '@/core/config/api';
+import { lessonProgressHttpApi } from './lessonProgressHttp';
 import { trainingsHttpApi } from './trainingsHttp';
 import { materialsHttpApi, assignmentsHttpApi, filesHttpApi } from './contentHttp';
 import type { DownloadedFile } from '@/core/api/http';
@@ -66,6 +69,13 @@ const mockAssignmentsApi = {
   deleteSubmissionAttachment: (trainingId: string, assignmentId: string, attachmentId: string): Promise<void> => mockRequest(() => assignmentsMock.deleteSubmissionAttachment(trainingId, assignmentId, attachmentId)),
 };
 
+/** A trainee's lesson completion and last-studied lesson (the simulated backend recalculates the enrollment progress itself). */
+const mockLessonProgressApi = {
+  get: (query: LessonProgressQuery, signal?: AbortSignal): Promise<LessonProgressDto> => mockRequest(() => lessonProgressMock.get(query), { signal }),
+  setCompleted: (input: SetLessonCompletedInput): Promise<LessonProgressDto> => mockRequest(() => lessonProgressMock.setCompleted(input)),
+  visit: (input: VisitLessonInput): Promise<LessonProgressDto> => mockRequest(() => lessonProgressMock.visit(input)),
+};
+
 /** Stored files. The simulated backend keeps file names and sizes only — there is nothing to open. */
 const mockFilesApi = {
   download: (_kind: FileKind, _fileId: string, signal?: AbortSignal): Promise<DownloadedFile> =>
@@ -78,4 +88,5 @@ const mockFilesApi = {
 export const trainingsApi: typeof mockTrainingsApi = usesMockData ? mockTrainingsApi : trainingsHttpApi;
 export const materialsApi: typeof mockMaterialsApi = usesMockData ? mockMaterialsApi : materialsHttpApi;
 export const assignmentsApi: typeof mockAssignmentsApi = usesMockData ? mockAssignmentsApi : assignmentsHttpApi;
+export const lessonProgressApi: typeof mockLessonProgressApi = usesMockData ? mockLessonProgressApi : lessonProgressHttpApi;
 export const filesApi: typeof mockFilesApi = usesMockData ? mockFilesApi : filesHttpApi;

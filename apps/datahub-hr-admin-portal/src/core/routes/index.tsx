@@ -16,7 +16,7 @@ import { AppLayout } from '@/modules/layout/AppLayout';
 
 type LazyPage = LazyExoticComponent<ComponentType>;
 
-const LoginPage: LazyPage = lazy(() => import('@/modules/auth/LoginPage'));
+const ToWorkspace = lazy(() => import('@/modules/auth/ToWorkspaceLogin'));
 const SsoPage: LazyPage = lazy(() => import('@/modules/auth/SsoPage'));
 const ProfilePage: LazyPage = lazy(() => import('@/modules/auth/ProfilePage'));
 const AttendancePage: LazyPage = lazy(() => import('@/modules/attendance/AttendancePage'));
@@ -33,6 +33,13 @@ const EmployeesPage: LazyPage = lazy(() => import('@/modules/employees/Employees
 const OrganizationPage: LazyPage = lazy(() => import('@/modules/organization/OrganizationPage'));
 const AccessDeniedPage: LazyPage = lazy(() => import('@/modules/errors/AccessDeniedPage'));
 const NotFoundPage: LazyPage = lazy(() => import('@/modules/errors/NotFoundPage'));
+
+/** No session: on to the Workspace (it renews or asks for the sign-in, then comes back through `/sso`). */
+const toWorkspace: ReactNode = (
+  <Suspense fallback={null}>
+    <ToWorkspace to="open" />
+  </Suspense>
+);
 
 const page = (Page: LazyPage): ReactNode => (
   <Suspense fallback={null}>
@@ -65,7 +72,7 @@ function LandingRedirect() {
 
 function LoginRoute() {
   const { canAny } = useAuth();
-  return <RedirectIfAuthenticated fallback={landingPath(canAny)}>{page(LoginPage)}</RedirectIfAuthenticated>;
+  return <RedirectIfAuthenticated fallback={landingPath(canAny)}>{toWorkspace}</RedirectIfAuthenticated>;
 }
 
 export const routes: RouteObject[] = [
@@ -73,12 +80,13 @@ export const routes: RouteObject[] = [
     element: <Outlet />,
     errorElement: <RouteError />,
     children: [
+      // No sign-in page of its own: the old address just forwards to the Workspace.
       { path: 'login', element: <LoginRoute /> },
       // Single sign-in / sign-out with the DataHub Workspace (public; see modules/auth/SsoPage).
       { path: 'sso', element: page(SsoPage) },
       {
         element: (
-          <RequireAuth>
+          <RequireAuth signedOut={toWorkspace}>
             <AppLayout />
           </RequireAuth>
         ),

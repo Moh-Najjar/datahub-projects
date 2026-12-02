@@ -194,21 +194,45 @@
     "previewOnly": "Preview only",
     "simulated": "Files are simulated in this version: their name and size are saved, but the file contents are not stored, so they can't be downloaded."
   },
+  "learn": {
+    "copy": "Copy",
+    "copied": "Copied",
+    "curriculum": "Course content",
+    "lessonsDone": "{done} of {total} lessons completed",
+    "completed": "Completed",
+    "allDone": "You finished every lesson",
+    "continueTitle": "Pick up where you left off",
+    "startTitle": "Ready to start?",
+    "reviewLessons": "Review lessons",
+    "continue": "Continue learning",
+    "start": "Start learning",
+    "viewAssignments": "View all",
+    "markedComplete": "Lesson marked as complete.",
+    "markedIncomplete": "Lesson marked as not complete.",
+    "lessons": "Lessons",
+    "hideCurriculum": "Hide lessons",
+    "showCurriculum": "Show lessons",
+    "lessonOf": "Lesson {n} of {total}",
+    "lessonNavigation": "Lesson navigation",
+    "previous": "Previous",
+    "next": "Next",
+    "markComplete": "Mark as complete",
+    "markIncomplete": "Mark as not complete",
+    "emptyLesson": "This lesson has no content yet.",
+    "video": "Video",
+    "openOnSite": "Open on the original site",
+    "openResource": "Open",
+    "callouts": {
+      "note": "Note",
+      "tip": "Tip",
+      "important": "Important",
+      "warning": "Warning"
+    }
+  },
   "auth": {
     "login": {
-      "title": "Sign in with DataHub Workspace",
-      "subtitle": "This app uses your DataHub Workspace account — there is no separate password.",
-      "workspace": "Continue to DataHub Workspace",
-      "workspaceHint": "Sign in once in the Workspace, then open Trainee App from there.",
       "redirecting": "Taking you to the DataHub Workspace…",
-      "handoffError": "The Workspace sign-in didn't work: the link expired, was not valid, or your account can't open this app. Open the app again from the Workspace.",
-      "sessionCheckError": "Your browser keeps ending the session. Use the button to sign in again.",
-      "notConfigured": "The Workspace address isn't configured for this build, so sign-in isn't available.",
-      "heroTitle": "Training that keeps people moving forward",
-      "heroBody": "Assign trainings, follow progress, evaluate and recognise completion — in one place.",
-      "highlightTrainings": "Trainings with content and assignments",
-      "highlightProgress": "Live progress and evaluations",
-      "highlightCertificates": "Printable completion certificates"
+      "notConfigured": "The Workspace address isn't configured for this build, so sign-in isn't available."
     },
     "sso": { "signingIn": "Signing you in…" }
   },

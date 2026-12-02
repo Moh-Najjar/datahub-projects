@@ -3,7 +3,9 @@ import type { Locale } from '@/i18n/languages';
 /**
  * The DataHub Workspace — the ONE sign-in of DataHub's staff applications, on the public website
  * (`apps/datahub-website`, `/workspace/`). This portal has no sign-in form of its own:
- * - signed-out visitors go to the Workspace's `/workspace/open/hr-admin/` (sign in there, then come back via `/sso`);
+ * - signed-out visitors (and an expired or ended session) go to `/workspace/open/hr-admin/`: the Workspace renews its
+ *   own session silently or shows its sign-in, then hands back a fresh token via `/sso`; a failed handoff goes to
+ *   `/workspace/login/`;
  * - Sign out goes to the Workspace's `/workspace/logout/` (ends the central session, shows the Workspace sign-in);
  * - while signed in, the hidden `/workspace-session.html` page reports whether the central session still exists.
  *
@@ -36,6 +38,9 @@ export const workspaceHomeUrl = (language: Locale) => workspacePage('', language
 
 /** Opens this portal through the Workspace: its sign-in first when needed, then back here already signed in. */
 export const workspaceOpenUrl = (language: Locale) => workspacePage('open/hr-admin/', language);
+
+/** The Workspace sign-in — where every signed-out visitor of this portal ends up (there is no sign-in page here). */
+export const workspaceLoginUrl = (language: Locale) => workspacePage('login/', language);
 
 /** Ends the central session and shows the Workspace sign-in. */
 export const workspaceLogoutUrl = (language: Locale) => workspacePage('logout/', language);

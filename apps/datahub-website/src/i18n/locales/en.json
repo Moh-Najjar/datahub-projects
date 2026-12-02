@@ -62,6 +62,12 @@
     "name": "Portals",
     "pageTitle": "{page} · Datahub Analytics Portals",
     "switchLanguage": "العربية",
+    "panel": {
+      "title": "One sign-in for all DataHub applications",
+      "body": "Sign in once, then open the applications your role allows — from one place.",
+      "highlights": ["All your DataHub applications in one place", "Access that follows your role", "One sign-out ends every session"],
+      "hint": "Accounts are created by invitation from your administrator."
+    },
     "login": {
       "title": "Sign in to Portals",
       "subtitle": "One sign-in for the DataHub applications you use at work.",

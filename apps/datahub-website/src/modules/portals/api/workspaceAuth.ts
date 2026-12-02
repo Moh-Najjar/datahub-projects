@@ -177,6 +177,17 @@ export function refreshSession(): Promise<boolean> {
   return refreshing;
 }
 
+/**
+ * Renews the session when its access token is about to expire (or has, and the page was open meanwhile — e.g. after the
+ * PC slept). Resolves `true` when the session has a token that lives long enough to hand over, `false` otherwise.
+ */
+export async function renewIfExpiring(): Promise<boolean> {
+  const stored = storedSession();
+  if (!stored) return false;
+  if (stored.expiresAt - Date.now() > 2 * REFRESH_AHEAD_MS) return true;
+  return refreshSession();
+}
+
 /** Signs in with the backend. Throws `AuthError` for wrong credentials; other failures (network, server) as they are. */
 export async function signIn(email: string, password: string): Promise<WorkspaceSession> {
   if (!email.trim() || !password) throw new AuthError();

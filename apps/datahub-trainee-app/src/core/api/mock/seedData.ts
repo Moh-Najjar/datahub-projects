@@ -4,6 +4,7 @@ import type {
   DbAssignment,
   DbDepartment,
   DbEnrollment,
+  DbLessonProgress,
   DbEvaluation,
   DbMaterial,
   DbSubmission,
@@ -278,5 +279,12 @@ export function createSeedData(now: number = Date.now()): MockDatabase {
     activity('progress-updated', 1, 16, adminDe, 'trn-0001', U.yousef, 60),
   ];
 
-  return { departments, users, trainings, materials, assignments, submissions, enrollments, evaluations, activities, seq: 1000 };
+  // Lesson progress consistent with each seeded enrollment: the first `progress %` of the training's lessons are done.
+  const lessonProgress: DbLessonProgress[] = enrollments.map((e, index) => {
+    const lessons = materials.filter((m) => m.trainingId === e.trainingId).sort((a, b) => a.sortOrder - b.sortOrder);
+    const done = lessons.slice(0, Math.round((e.progress / 100) * lessons.length));
+    return { id: `lpr-${String(index + 1).padStart(4, '0')}`, enrollmentId: e.id, trainingId: e.trainingId, userId: e.userId, completedMaterialIds: done.map((m) => m.id), lastMaterialId: done[done.length - 1]?.id ?? null };
+  });
+
+  return { departments, users, trainings, materials, assignments, submissions, enrollments, lessonProgress, evaluations, activities, seq: 1000 };
 }

@@ -193,7 +193,9 @@ describe('learner experience', () => {
   it('a learner reads content, then submits an assignment while it is open', async () => {
     const user = userEvent.setup();
     renderApp('/trainings/trn-0001/content', { as: U.yousef });
-    expect(await screen.findByText('Course overview')).toBeTruthy();
+    // The learner studies one lesson at a time; the others are in the curriculum.
+    expect(await screen.findByRole('heading', { level: 2, name: 'Lab files' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Course overview/, hidden: true })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Add content' })).toBeNull();
     await user.click(screen.getByRole('tab', { name: 'Assignments' }));
     expect(await screen.findByText('Design a star schema')).toBeTruthy();

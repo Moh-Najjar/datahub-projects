@@ -63,7 +63,7 @@ let endSession: () => void = () => undefined;
 configureHttpAuth({ getAccessToken: () => readStoredSession()?.token ?? null, onUnauthorized: () => endSession() });
 
 /** Holds the session; `useAuth()` reads it. Must sit inside the QueryClientProvider (sign-out clears the cache). */
-export function AuthProvider({ children }: { children: ReactNode }) {
+export function AuthProvider({ children, sessionFromAccessToken }: { children: ReactNode; sessionFromAccessToken?: (accessToken: string) => Session }) {
   const queryClient = useQueryClient();
   const [session, setSession] = useState<Session | null>(readStoredSession);
   // The training directory user behind the Workspace user (mock identity mapping), resolved once per session.
@@ -141,6 +141,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(timer);
   }, [session, signOut]);
 
+  // The Workspace renewed its access token (refresh): continue with it — same user only; anything else ends the session.
+  const onWorkspaceToken = useCallback(
+    (accessToken: string) => {
+      if (!sessionFromAccessToken || !session) return;
+      try {
+        const next = sessionFromAccessToken(accessToken);
+        if (next.user.id === session.user.id) signIn(next);
+        else signOut();
+      } catch {
+        signOut();
+      }
+    },
+    [sessionFromAccessToken, session, signIn, signOut],
+  );
+
   // The central Workspace session ended or changed (e.g. Sign out in another tab): end this one too. RequireAuth then
   // sends the user back through the Workspace sign-in.
   const onWorkspaceEnded = useCallback(() => {
@@ -167,7 +182,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return (
     <AuthContext value={value}>
       {children}
-      {session && <WorkspaceSessionCheck email={session.user.email} onEnded={onWorkspaceEnded} />}
+      {session && <WorkspaceSessionCheck email={session.user.email} accessToken={session.token} expiresAt={session.expiresAt} onEnded={onWorkspaceEnded} onToken={onWorkspaceToken} />}
     </AuthContext>
   );
 }

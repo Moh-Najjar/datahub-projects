@@ -9,10 +9,10 @@ import { createSeedData } from './seedData';
  */
 
 /** Bump when the shape of `MockDatabase` changes: older stored data is then replaced by the seed. */
-export const DB_SCHEMA_VERSION = 1;
+export const DB_SCHEMA_VERSION = 2;
 export const DB_STORAGE_KEY = 'datahub-trainee.mock-db';
 
-const TABLES = ['departments', 'users', 'trainings', 'materials', 'assignments', 'submissions', 'enrollments', 'evaluations', 'activities'] as const;
+const TABLES = ['departments', 'users', 'trainings', 'materials', 'assignments', 'submissions', 'enrollments', 'lessonProgress', 'evaluations', 'activities'] as const;
 
 interface StoredDatabase {
   version: number;

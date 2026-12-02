@@ -63,14 +63,13 @@ describe('permission guards', () => {
 });
 
 describe('English LTR / Arabic RTL', () => {
-  it('switches the sign-in page to Arabic, right-to-left', async () => {
-    const { user } = renderApp('/login');
+  it('switches the page to Arabic, right-to-left', async () => {
+    const { user } = renderApp('/dashboard', { as: 'hr-manager' });
     expect(document.documentElement.dir).toBe('ltr');
     await user.click(await screen.findByRole('button', { name: 'Switch to العربية' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'تسجيل الدخول' })).toBeTruthy();
+    expect(await screen.findByRole('navigation', { name: 'التنقل الرئيسي' })).toBeTruthy();
     expect(document.documentElement.dir).toBe('rtl');
     expect(document.documentElement.lang).toBe('ar');
-    expect(screen.getByText('بيانات تجريبية — سجلات موارد بشرية محاكاة')).toBeTruthy();
   });
 
   it('renders the app shell in Arabic (navigation, breadcrumbs, roles)', async () => {

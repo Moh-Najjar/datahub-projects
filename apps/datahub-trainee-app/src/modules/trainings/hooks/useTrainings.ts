@@ -1,7 +1,8 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ListParams } from '@/core/api/types';
 import { useActorKey } from '@/core/hooks/useActorKey';
-import { assignmentsApi, materialsApi, trainingsApi } from '../api/trainingsApi';
+import { assignmentsApi, lessonProgressApi, materialsApi, trainingsApi } from '../api/trainingsApi';
+import type { LessonProgressDto, SetLessonCompletedInput, VisitLessonInput } from '../types/lessonProgress';
 import type { CreateAssignmentInput, FileInput, FileMaterialInput, LinkMaterialInput, SubmissionInput, TextMaterialInput, UpdateAssignmentInput } from '../types/content';
 import type { CreateTrainingInput, TrainingFilters, UpdateTrainingInput } from '../types/training';
 
@@ -13,6 +14,7 @@ export const trainingKeys = {
   detail: (actor: string, id: string) => ['trainings', actor, 'detail', id] as const,
   roster: (actor: string, id: string) => ['trainings', actor, 'roster', id] as const,
   materials: (actor: string, id: string) => ['trainings', actor, 'materials', id] as const,
+  lessonProgress: (actor: string, id: string) => ['trainings', actor, 'lessonProgress', id] as const,
   assignments: (actor: string, id: string) => ['trainings', actor, 'assignments', id] as const,
   submissions: (actor: string, trainingId: string, assignmentId: string) => ['trainings', actor, 'submissions', trainingId, assignmentId] as const,
 };
@@ -110,4 +112,28 @@ export function useAssignmentMutations(trainingId: string) {
     submit: useMutation({ mutationFn: ({ id, input }: { id: string; input: SubmissionInput }) => assignmentsApi.submit(trainingId, id, input), ...opts }),
     deleteSubmissionAttachment: useMutation({ mutationFn: ({ id, attachmentId }: { id: string; attachmentId: string }) => assignmentsApi.deleteSubmissionAttachment(trainingId, id, attachmentId), ...opts }),
   };
+}
+
+/** The caller's lesson progress; the enrollment id and lesson ids come from the loaded training and its materials. */
+export function useLessonProgress(trainingId: string | undefined, enrollmentId: string | null | undefined, lessonIds: string[] | undefined) {
+  const actor = useActorKey();
+  return useQuery({
+    queryKey: [...trainingKeys.lessonProgress(actor, trainingId ?? ''), enrollmentId ?? null, lessonIds?.join(',') ?? ''],
+    queryFn: ({ signal }) => lessonProgressApi.get({ trainingId: trainingId!, enrollmentId: enrollmentId ?? null, lessonIds: lessonIds! }, signal),
+    enabled: !!trainingId && !!lessonIds,
+  });
+}
+
+/** Marking a lesson (in)complete changes the enrollment's progress/status: trainings, enrollments, certificates, dashboard and rankings refresh. */
+export function useSetLessonCompleted() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: SetLessonCompletedInput) => lessonProgressApi.setCompleted(input),
+    onSuccess: () => Promise.all(['trainings', 'enrollments', 'certificates', 'dashboard', 'rankings'].map((key) => queryClient.invalidateQueries({ queryKey: [key] }))),
+  });
+}
+
+/** Remembers the lesson being studied (no refetch: the page already knows where it is). */
+export function useVisitLesson() {
+  return useMutation<LessonProgressDto, Error, VisitLessonInput>({ mutationFn: (input) => lessonProgressApi.visit(input) });
 }
